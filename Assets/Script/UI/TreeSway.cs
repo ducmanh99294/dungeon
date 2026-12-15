@@ -1,24 +1,30 @@
+// TreeSway.cs — tán cây đung đưa theo gió (FarmMapGenerator tự gắn vào object Canopy lúc gen cây).
+// Gắn tay cũng được: kéo vào object tán cây, chỉnh amplitude/speed.
 using UnityEngine;
 
 public class TreeSway : MonoBehaviour
 {
-    [Header("Sway Settings")]
-    public float swayAmount = 2f;      // ?? nghi�ng (??)
-    public float swaySpeed = 1.2f;     // t?c ?? ?ung ??a
-    public float randomOffset = 0f;    // ?? c�c c�y kh�ng ?ung ??a c�ng l�c
+    [Tooltip("Biên độ lắc (độ)")]
+    public float amplitude = 2.5f;
+    [Tooltip("Tốc độ đung đưa")]
+    public float speed = 1f;
+    [Tooltip("Độ lệch ngang thêm (unit) — tán hơi nghiêng theo gió")]
+    public float swayShift = 0.05f;
 
-    private Quaternion originalRotation;
+    Vector3 basePos;
+    float phase;
 
     void Start()
     {
-        originalRotation = transform.rotation;
-        // Random offset ?? m?i c�y ?ung ??a l?ch pha nhau
-        randomOffset = Random.Range(0f, 2f * Mathf.PI);
+        basePos = transform.localPosition;
+        // Pha lệch theo vị trí để cây không đung đưa đồng loạt
+        phase = transform.position.x * 0.7f + transform.position.y * 1.3f;
     }
 
     void Update()
     {
-        float angle = Mathf.Sin(Time.time * swaySpeed + randomOffset) * swayAmount;
-        transform.rotation = originalRotation * Quaternion.Euler(0, 0, angle);
+        float s = Mathf.Sin(Time.time * speed + phase);
+        transform.localRotation = Quaternion.Euler(0, 0, s * amplitude);
+        transform.localPosition = basePos + new Vector3(s * swayShift, 0, 0);
     }
 }

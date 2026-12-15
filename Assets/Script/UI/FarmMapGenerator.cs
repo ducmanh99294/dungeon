@@ -49,9 +49,9 @@ public class FarmMapGenerator : MonoBehaviour
     [Header("Sprite tùy chọn")]
     public Sprite treeSprite;
     [Header("🌳 CÂY 2 LỚP (thân + tán)")]
-    [Tooltip("Sprite thân cây (không có tán) — gắn collider")]
+    [Tooltip("Sprite thân cây — 1 trong 2 ô nhập của cây đung đưa (ô còn lại là tán)")]
     public Sprite treeTrunkSprite;
-    [Tooltip("Sprite tán cây (chỉ phần lá trên) — order cao hơn player, không collider")]
+    [Tooltip("Sprite tán cây — 1 trong 2 ô nhập của cây đung đưa, tán này sẽ đung đưa (TreeSway). Để trống Tree Canopy Tiles nếu muốn dùng đúng tán này")]
     public Sprite treeCanopySprite;
     [Tooltip("Nhiều mẫu tán cây, vẽ theo tỉ lệ (như grass) — để trống thì dùng Tree Canopy Sprite")]
     public WeightedSprite[] treeCanopyTiles;
@@ -59,9 +59,7 @@ public class FarmMapGenerator : MonoBehaviour
     public int treeCanopyOrder = 5;
     [Tooltip("Tán lệch lên trên thân bao nhiêu unit")]
     public float canopyOffsetY = 0.6f;
-    [Header("🌊 SÔNG / NƯỚC")]
-    [Tooltip("Số sông uốn lượn trên map")]
-    public int riverCount = 1;
+    [Header("🌊 NƯỚC")]
     [Tooltip("Số hồ vẽ bằng tile (thay cho pond tròn)")]
     public int lakeCount = 3;
     [Tooltip("Tile nước vẽ sông (để trống thì dùng màu xanh mặc định)")]
@@ -84,7 +82,7 @@ public class FarmMapGenerator : MonoBehaviour
     [Tooltip("Kích thước collider gốc cây")]
     public Vector2 treeColliderSize = new Vector2(0.5f, 0.4f);
     [Tooltip("Vị trí collider so với tâm cây")]
-    public Vector2 treeColliderOffset = new Vector2(0, -0.3f);
+    public Vector2 treeColliderOffset = new Vector2(0, 0);
     public Sprite rockSprite;
     [Header("🪨 ĐÁ NHIỀU TILE (như tán cây)")]
     [Tooltip("Nhiều mẫu đá, vẽ theo tỉ lệ (như tán cây) — để trống thì dùng Rock Sprite")]
@@ -93,6 +91,70 @@ public class FarmMapGenerator : MonoBehaviour
     public Vector2 rockColliderSize = new Vector2(0.9f, 0.9f);
     [Tooltip("Vị trí collider so với tâm đá")]
     public Vector2 rockColliderOffset = new Vector2(0, 0);
+    [Header("🪓 CHẶT CÂY / ĐẬP ĐÁ")]
+    [Tooltip("Số hit cần để chặt xong 1 cây (số gỗ nhận = amount của cây, 3-5)")]
+    public int treeHitsToChop = 3;
+    [Tooltip("Số hit cần để đập xong 1 đá (số đá nhận = amount của đá, 2-4)")]
+    public int rockHitsToMine = 3;
+    [Tooltip("Khoảng cách tối đa từ nhân vật tới cây mới chặt được (unit). 0 = dùng Max Range chung trên HarvestController.")]
+    public float treeInteractRange = 0f;
+    [Tooltip("Khoảng cách tối đa từ nhân vật tới đá mới cuốc được (unit). 0 = dùng Max Range chung trên HarvestController.")]
+    public float rockInteractRange = 0f;
+    [Header("🪓 ANIMATION CHẶT CÂY (truyền vào Harvestable lúc sinh map)")]
+    [Tooltip("Góc rung tối đa của cây mỗi hit (độ)")]
+    public float chopShakeAngle = 4f;
+    [Tooltip("Thời gian rung mỗi hit (giây)")]
+    public float chopShakeDuration = 0.25f;
+    [Tooltip("Thời gian cây đổ (giây)")]
+    public float chopFallDuration = 0.45f;
+    [Tooltip("Góc cây đổ (độ, đổ về bên phải)")]
+    public float chopFallAngle = 80f;
+    [Tooltip("Số mảnh gỗ/đá văng ra mỗi hit")]
+    public int chopChipCount = 6;
+    [Tooltip("Tốc độ mảnh văng ra")]
+    public float chopChipSpeed = 3f;
+    [Tooltip("Kích thước mỗi mảnh (unit)")]
+    public float chopChipSize = 0.12f;
+    [Tooltip("Thời gian chờ trước khi cây rung/rụng lá/văng mảnh (giây) — để animation chặt của nhân vật chạy trước, cây phản ứng khi rìu chạm vào. Đặt = thời điểm rìu chạm cây trong animation của bạn (mặc định 0.2).")]
+    public float hitDelay = 0.2f;
+
+    [Header("📷 RUNG CAMERA KHI CHẶT (truyền vào Harvestable lúc sinh map)")]
+    [Tooltip("Thời gian rung camera mỗi hit (giây)")]
+    public float cameraShakeDuration = 0.15f;
+    [Tooltip("Độ rung camera mỗi hit (unit — rung nhẹ thì để nhỏ, khoảng 0.05–0.1)")]
+    public float cameraShakeAmount = 0.08f;
+
+    [Header("🍂 LÁ RƠI KHI CHẶT CÂY (truyền vào Harvestable lúc sinh map)")]
+    [Tooltip("Sprite lá rơi — kéo sprite lá của bạn vào đây. Để trống = lá vẽ bằng code (hình lá xanh). Chỉ cây mới rụng lá, đá không rụng.")]
+    public Sprite leafSprite;
+    [Tooltip("Số lá rụng mỗi hit thường")]
+    public int leavesPerHit = 3;
+    [Tooltip("Số lá rụng khi cây đổ (hit cuối)")]
+    public int leavesOnFall = 10;
+    [Tooltip("Tốc độ lá rơi (unit/giây)")]
+    public float leafFallSpeed = 1.5f;
+    [Tooltip("Biên độ lá đung đưa ngang khi rơi (unit)")]
+    public float leafSway = 0.6f;
+    [Tooltip("Thời gian lá tồn tại (giây)")]
+    public float leafLifetime = 1.8f;
+    [Tooltip("Kích thước mỗi lá (unit)")]
+    public float leafSize = 0.18f;
+    [Tooltip("Màu lá — chỉ tô cho lá vẽ bằng code (khi chưa gán sprite). Sprite của bạn giữ nguyên màu gốc.")]
+    public Color leafColor = new Color(0.3f, 0.7f, 0.2f);
+    [Tooltip("Độ tản lá khi rơi: lá sinh ra trong khoảng ±giá trị này quanh tán (ngang), dọc bằng một nửa (mặc định 1)")]
+    public float leafSpawnSpread = 1f;
+    [Tooltip("Tốc độ trôi ngang của lá khi rơi (unit/giây) — mỗi lá trôi ngẫu nhiên trong khoảng ±giá trị này, lá tản rộng ra theo chiều X khi rơi (mặc định 0.5)")]
+    public float leafDrift = 0.5f;
+
+    [Header("🪲 GỐC CÂY SAU KHI CHẶT (truyền vào Harvestable lúc sinh map)")]
+    [Tooltip("Sprite gốc cây — kéo sprite gốc của bạn vào đây. Để trống = gốc vẽ bằng code (nâu, mặt cắt sáng). Chỉ cây mới để lại gốc, đá không có gốc.")]
+    public Sprite stumpSprite;
+    [Tooltip("Gốc cây tồn tại bao lâu rồi biến mất (giây)")]
+    public float stumpLifetime = 30f;
+    [Tooltip("Thời gian gốc mờ dần trước khi biến mất (giây)")]
+    public float stumpFadeDuration = 1f;
+    [Tooltip("Kích thước gốc cây (unit)")]
+    public float stumpSize = 0.5f;
     public Sprite grassSprite;
     public Sprite portalSprite;
 
@@ -164,6 +226,29 @@ public class FarmMapGenerator : MonoBehaviour
     public Vector2 SpawnPosition { get; private set; }
     public int MapWidth { get; private set; } = 128;
     public int MapHeight { get; private set; } = 128;
+    public bool IsGenerated { get; private set; } // true khi BuildMap chạy xong — WeatherSystem dùng để biết lúc nào khớp kích thước mưa/tuyết/sương theo map
+    // Khu nhà theo tọa độ ô lưới (v81: FarmManager dùng để giới hạn cuốc đất)
+    public RectInt HomeZoneCells { get; private set; }
+
+    // Ô (gx,gy) có cuốc đất được không: ô đó và 8 ô kề quanh không có
+    // cây/đá còn sống (resources) và không có nước/hồ.
+    // v82: cây/đá đã chặt/đập xong không chặn nữa (trước đây resources giữ
+    // node đã bị Destroy nên ô quanh gốc cây cũ cuốc không bao giờ được).
+    public bool IsPlotCellBlocked(int gx, int gy)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                var cell = new Vector2Int(gx + dx, gy + dy);
+                if (waterSet.Contains(cell)) return true;
+                if (resources.TryGetValue(cell, out ResourceNode node) && node != null)
+                {
+                    var harvestable = node.GetComponent<Harvestable>();
+                    if (harvestable == null || !harvestable.IsDepleted) return true;
+                }
+            }
+        return false;
+    }
 
     // Danh sách tài nguyên (để sau này chặt cây/đập đá)
     public Dictionary<Vector2Int, ResourceNode> resources = new Dictionary<Vector2Int, ResourceNode>();
@@ -173,7 +258,137 @@ public class FarmMapGenerator : MonoBehaviour
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+        ApplyYSort();
     }
+
+    // Cache để chỉ đặt lại + ghi log khi ô Y-sort thật sự đổi (tránh spam log)
+    bool ySortCacheInit;
+    bool ySortCacheEnabled;
+    Vector3 ySortCacheAxis;
+
+    void ApplyYSort()
+    {
+        if (ySortCacheInit && ySortCacheEnabled == enableYSort && ySortCacheAxis == ySortAxis) return;
+        var cam = Camera.main;
+        if (enableYSort && cam == null)
+        {
+            Debug.LogWarning("[FarmMap] Y-sort: không tìm thấy Main Camera (camera cần tag MainCamera) — chưa bật, sẽ thử lại khi bạn đổi ô");
+            return;
+        }
+        ySortCacheInit = true;
+        ySortCacheEnabled = enableYSort;
+        ySortCacheAxis = ySortAxis;
+        if (enableYSort)
+        {
+            // URP 2D: game camera đọc sort mode từ Camera/Renderer2D, KHÔNG đọc GraphicsSettings (chỉ Built-in mới đọc) — v69c chỉ đặt GraphicsSettings nên lật trục không đổi gì. Đặt cả hai để Scene view cũng đúng.
+            UnityEngine.Rendering.GraphicsSettings.transparencySortMode = UnityEngine.TransparencySortMode.CustomAxis;
+            UnityEngine.Rendering.GraphicsSettings.transparencySortAxis = ySortAxis;
+            cam.transparencySortMode = TransparencySortMode.CustomAxis;
+            cam.transparencySortAxis = ySortAxis;
+            Debug.Log($"[FarmMap] Y-sort: Custom Axis {ySortAxis} đã bật trên Main Camera + GraphicsSettings (vật cùng Order in Layer xếp theo Y)");
+        }
+        else
+        {
+            if (cam != null) cam.ResetTransparencySortSettings();
+            Debug.Log("[FarmMap] Y-sort: tắt (camera dùng lại sort mode của Renderer2D/GraphicsSettings)");
+        }
+    }
+
+    void OnValidate()
+    {
+        // Đổi ô Y-sort trong Inspector lúc đang Play cũng áp dụng ngay, khỏi Play lại
+        if (Application.isPlaying) ApplyYSort();
+    }
+
+    [Header("🌸 TRANG TRÍ — HOA, CỎ CAO, LAU SẬY, BÈO")]
+    [Tooltip("Mẫu hoa dại (kèm tỉ lệ) — để trống thì tự vẽ hoa tròn theo màu")]
+    public WeightedSprite[] flowerTiles;
+    public int flowerCount = 80;
+    [Tooltip("Mẫu cỏ cao (kèm tỉ lệ) — để trống thì tự vẽ bụi cỏ cao")]
+    public WeightedSprite[] tallGrassTiles;
+    public int tallGrassCount = 60;
+    [Tooltip("Mẫu lau sậy ven hồ (kèm tỉ lệ) — mọc trên đất kề nước")]
+    public WeightedSprite[] reedTiles;
+    public int reedCount = 40;
+    [Tooltip("Sprite bèo trên mặt hồ — để trống thì tự vẽ cụm bèo xanh")]
+    public Sprite duckweedSprite;
+    public int duckweedCount = 50;
+    public int duckweedOrder = -2;
+
+    [Header("🎨 MÀU CỎ THEO VÙNG")]
+    [Tooltip("Bật: cỏ gần nước đậm hơn, cỏ gần nhà sáng ấm hơn")]
+    public bool grassTintByRegion = true;
+    public Color tintNearWater = new Color(0.72f, 0.88f, 0.72f);
+    public Color tintNearHome = new Color(1f, 1f, 0.85f);
+    public int tintWaterRadius = 4;
+    public int tintHomeRadius = 12;
+
+    [Header("🪨 RÌA MAP — NGANG/DỌC/GÓC")]
+    [Tooltip("Tile tường rìa ngang (cạnh trên/dưới) — vẽ đúng kích thước gốc như cây thường")]
+    public Sprite borderHorizontalSprite;
+    [Tooltip("Tile tường rìa dọc (cạnh trái/phải) — để trống thì xoay tile ngang 90 độ")]
+    public Sprite borderVerticalSprite;
+    [Tooltip("Tile góc trên-trái (bo góc) — để trống thì dùng tile ngang")]
+    public Sprite borderCornerTopLeft;
+    [Tooltip("Tile góc trên-phải (bo góc) — để trống thì dùng tile ngang")]
+    public Sprite borderCornerTopRight;
+    [Tooltip("Tile góc dưới-trái (bo góc) — để trống thì dùng tile ngang")]
+    public Sprite borderCornerBottomLeft;
+    [Tooltip("Tile góc dưới-phải (bo góc) — để trống thì dùng tile ngang")]
+    public Sprite borderCornerBottomRight;
+    public int borderOrder = 2;
+    [Tooltip("Bật: rìa map chặn đường (collider theo strip)")]
+    public bool borderBlock = true;
+    [Tooltip("Khoảng cách giữa các tile tường rìa (ô) — đặt 1 là liền nhau")]
+    public int wallSpacing = 6;
+    [Tooltip("Nâng tường trên (kể cả 2 góc trên) lên theo Y, đơn vị world — mặc định 2")]
+    public float topWallYOffset = 2f;
+    [Header("↕️ Y-SORT — XẾP TRƯỚC/SAU THEO VỊ TRÍ Y")]
+    [Tooltip("Bật: code tự đặt Transparency Sort Mode = Custom Axis (0,1,0) trên Main Camera + GraphicsSettings lúc chạy (URP 2D không đọc GraphicsSettings), để vật cùng Order in Layer xếp theo Y (thấp hơn vẽ sau, đè lên trên) thay vì theo thứ tự tạo object")]
+    public bool enableYSort = true;
+    [Tooltip("Trục sort Y (mặc định (0,1,0) cho top-down: Y càng thấp càng gần camera, vẽ sau)")]
+    public Vector3 ySortAxis = new Vector3(0f, 1f, 0f);
+    [Header("🍃 ĐUNG ĐƯA TÁN CÂY")]
+    [Tooltip("Bật: tán cây đung đưa theo gió")]
+    public bool canopySway = true;
+    public float canopySwayAmplitude = 2.5f;
+    public float canopySwaySpeed = 1f;
+
+    [Header("✨ HIỆU ỨNG (tự tạo nếu chưa có trong scene)")]
+    public bool enableButterflies = true;
+    public int butterflyCount = 20;
+    [Header("🦋 BIẾN THỂ BƯỚM (sprite + màu sáng + tỉ trọng)")]
+    [Tooltip("Mỗi dòng = 1 sprite + màu phát sáng riêng + tỉ trọng xuất hiện")]
+    public ButterflyVariant[] butterflyVariants;
+    [Header("🦋 PHÁT SÁNG (thân tự sáng)")]
+    [Tooltip("Bật phát sáng thân bướm")]
+    public bool butterflyGlow = true;
+    [Tooltip("Độ sáng thân bướm (1 = màu gốc, 1.5 = sáng hơn 50%)")]
+    public float butterflyGlowBrightness = 1.5f;
+    [Tooltip("Tốc độ nhấp nháy độ sáng")]
+    public float butterflyGlowPulseSpeed = 2f;
+    public bool enableSunlight = true;
+    public int sunlightCount = 6;
+    [Tooltip("Chiều rộng tia nắng (unit)")]
+    public float sunlightPatchSize = 14f;
+    [Tooltip("Chiều dài tia nắng (unit)")]
+    public float sunlightBeamLength = 80f;
+    [Tooltip("Sprite tia nắng riêng — để trống thì code tự vẽ")]
+    public Sprite sunlightBeamSprite;
+    public bool enableLakeEffects = true;
+    public bool enableFireflies = true;
+    public int fireflyCount = 24;
+    public bool enableCloudShadows = true;
+    public int cloudShadowCount = 3;
+    [Tooltip("Kích thước bóng mây (unit)")]
+    public float cloudShadowSize = 30f;
+    [Header("☁️ TILE MÂY (gán sprite + chỉnh tỉ lệ)")]
+    [Tooltip("Danh sách tile mây — mỗi đám chọn ngẫu nhiên 1 tile trong list")]
+    public Sprite[] cloudTiles;
+    [Tooltip("Sprite mây đơn (dùng khi list trống) — để trống cả 2 thì code tự vẽ blob ngẫu nhiên")]
+    public Sprite cloudShadowSprite;
+    [Tooltip("Tỉ lệ cỡ tile mây so với cloudShadowSize (1 = đúng cloudShadowSize, 2 = gấp đôi)")]
+    public float cloudTileScale = 1f;
 
     void Start()
     {
@@ -213,6 +428,7 @@ public class FarmMapGenerator : MonoBehaviour
 
     void BuildMap(MapData data)
     {
+        IsGenerated = false; // đang gen lại, map cũ không còn đúng nữa
         // Xóa map cũ nếu có
         if (mapRoot != null) Destroy(mapRoot);
         mapRoot = new GameObject("FarmMap");
@@ -221,6 +437,9 @@ public class FarmMapGenerator : MonoBehaviour
 
         MapWidth = data.width;
         MapHeight = data.height;
+        if (data.zones != null && data.zones.home != null)
+            HomeZoneCells = new RectInt(data.zones.home.x, data.zones.home.y,
+                data.zones.home.w, data.zones.home.h);
         SpawnPosition = new Vector2(data.spawn.x * tileSize, data.spawn.y * tileSize);
 
         if (createGrid) CreateGrid(data);
@@ -232,6 +451,13 @@ public class FarmMapGenerator : MonoBehaviour
         foreach (var t in data.trees) SpawnResource(t.x, t.y, ResourceType.Tree, t.wood);
         foreach (var r in data.rocks) SpawnResource(r.x, r.y, ResourceType.Rock, r.stone);
         if (data.dungeonPortal != null) SpawnDungeonPortal(data.dungeonPortal.x, data.dungeonPortal.y);
+        foreach (var f in data.flowers) SpawnDecor(f.x, f.y, f.v, flowerTiles, "Flower", tuftOrder, 0.7f, MakeFlowerSprite);
+        foreach (var t in data.tallGrass) SpawnDecor(t.x, t.y, t.v, tallGrassTiles, "TallGrass", tuftOrder, 1f, MakeTallGrassSprite);
+        foreach (var r in data.reeds) SpawnDecor(r.x, r.y, r.v, reedTiles, "Reed", tuftOrder, 1.1f, MakeReedSprite);
+        foreach (var d in data.duckweed) SpawnDuckweed(d.x, d.y, d.v);
+        SpawnBorder();
+        if (grassTintByRegion) TintGrassByRegion(data);
+        SetupEffects();
 
         // Đặt player vào điểm spawn
         var player = GameObject.FindGameObjectWithTag("Player");
@@ -239,7 +465,8 @@ public class FarmMapGenerator : MonoBehaviour
 
         string rockBreakdown = "";
         foreach (var kv in rockVariantCounts) rockBreakdown += $"{kv.Key}={kv.Value} ";
-        Debug.Log($"[FarmMap] Dựng xong: {data.trees.Count} cây, {data.rocks.Count} đá, {data.lakes.Count} ô hồ, {data.grass.Count} cỏ | Đá theo mẫu: {rockBreakdown}");
+        Debug.Log($"[FarmMap] Dựng xong: {data.trees.Count} cây, {data.rocks.Count} đá, {data.lakes.Count} ô hồ, {data.grass.Count} cỏ, {data.flowers.Count} hoa, {data.tallGrass.Count} cỏ cao, {data.reeds.Count} sậy, {data.duckweed.Count} bèo | Đá theo mẫu: {rockBreakdown}");
+        IsGenerated = true; // map đã gen xong, WeatherSystem được phép khớp kích thước mưa/tuyết/sương
     }
 
     // Bụi cỏ trang trí (nhỏ, không chặn)
@@ -256,6 +483,253 @@ public class FarmMapGenerator : MonoBehaviour
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = grassSprite != null ? grassSprite : MakeGrassSprite();
         sr.sortingOrder = tuftOrder;
+    }
+
+    // Trang trí rải rác (hoa/cỏ cao/sậy): sprite theo biến thể, không collider
+    void SpawnDecor(int gx, int gy, int v, WeightedSprite[] tiles, string name, int order, float scale, System.Func<int, Sprite> fallback)
+    {
+        var go = new GameObject($"{name}_{gx}_{gy}");
+        go.transform.SetParent(mapRoot.transform, false);
+        go.transform.position = new Vector3(gx * tileSize, gy * tileSize, 0);
+        go.transform.localScale = Vector3.one * scale;
+        var sr = go.AddComponent<SpriteRenderer>();
+        Sprite sp = null;
+        if (tiles != null && tiles.Length > 0)
+        {
+            int idx = Mathf.Clamp(v, 0, tiles.Length - 1);
+            sp = tiles[idx].sprite;
+        }
+        if (sp == null) sp = fallback(v);
+        sr.sprite = sp;
+        sr.sortingOrder = order;
+    }
+
+    // Bèo nổi trên mặt hồ (theo ô nước, không collider)
+    void SpawnDuckweed(int gx, int gy, int v)
+    {
+        var go = new GameObject($"Duckweed_{gx}_{gy}");
+        go.transform.SetParent(mapRoot.transform, false);
+        go.transform.position = new Vector3(gx * tileSize, gy * tileSize, 0);
+        go.transform.localScale = Vector3.one * (0.6f + v * 0.2f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = duckweedSprite != null ? duckweedSprite : MakeDuckweedSprite();
+        sr.sortingOrder = duckweedOrder;
+    }
+
+    // Rìa map bằng tile tường: đặt từng tile cách nhau wallSpacing ô dọc theo rìa.
+    // Ngang dùng borderHorizontalSprite, dọc dùng borderVerticalSprite (trống thì xoay
+    // ngang 90 độ). Tile dọc phải là ảnh gương (lật ngang) của tile dọc trái.
+    // Tường trên (+ 2 góc trên) nâng lên topWallYOffset theo Y.
+    // 4 góc dùng tile góc riêng (bo góc), ngang/dọc bỏ qua góc để khỏi vẽ chồng.
+    void SpawnBorder()
+    {
+        int step = Mathf.Max(1, wallSpacing);
+        Sprite h = borderHorizontalSprite;
+        Sprite v = borderVerticalSprite;
+        float vRot = 0f;
+        if (v == null && h != null) { v = h; vRot = 90f; }
+        if (h == null) h = MakeBorderBlockSprite();
+        if (v == null) v = MakeBorderBlockSprite();
+        // Ngang: bỏ qua 2 góc (góc dùng tile góc riêng)
+        for (int x = step; x < MapWidth - 1; x += step)
+        {
+            PlaceWallTile("BorderTop", h, 0f, x, MapHeight - 1, yOff: topWallYOffset);
+            PlaceWallTile("BorderBottom", h, 0f, x, 0);
+        }
+        // Dọc: bỏ qua 2 góc (góc dùng tile góc riêng)
+        for (int y = step; y < MapHeight - 1; y += step)
+        {
+            PlaceWallTile("BorderLeft", v, vRot, 0, y);
+            PlaceWallTile("BorderRight", v, vRot, MapWidth - 1, y, flipX: true);
+        }
+        // 4 tile góc bo góc (trống thì dùng tile ngang như trước)
+        PlaceWallTile("BorderCornerTL", borderCornerTopLeft != null ? borderCornerTopLeft : h, 0f, 0, MapHeight - 1, yOff: topWallYOffset);
+        PlaceWallTile("BorderCornerTR", borderCornerTopRight != null ? borderCornerTopRight : h, 0f, MapWidth - 1, MapHeight - 1, yOff: topWallYOffset);
+        PlaceWallTile("BorderCornerBL", borderCornerBottomLeft != null ? borderCornerBottomLeft : h, 0f, 0, 0);
+        PlaceWallTile("BorderCornerBR", borderCornerBottomRight != null ? borderCornerBottomRight : h, 0f, MapWidth - 1, 0);
+        Debug.Log($"[FarmMap] Rìa map: tile tường cách nhau {step} ô + 4 tile góc");
+    }
+
+    void PlaceWallTile(string name, Sprite s, float rot, int gx, int gy, bool flipX = false, float yOff = 0f)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(mapRoot.transform, false);
+        go.transform.position = new Vector3((gx + 0.5f) * tileSize, (gy + 0.5f) * tileSize + yOff, 0);
+        go.transform.rotation = Quaternion.Euler(0, 0, rot);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = s;
+        sr.flipX = flipX;
+        sr.sortingOrder = borderOrder;
+        // Vẽ đúng kích thước gốc của sprite (như cây thường) — không co về 1 ô nữa
+        if (borderBlock)
+        {
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = s.bounds.size;
+        }
+    }
+
+    Sprite borderBlockCache;
+    Sprite MakeBorderBlockSprite()
+    {
+        // Khối rào cây 1 ô vẽ sẵn (dùng khi chưa gán tile rìa)
+        if (borderBlockCache != null) return borderBlockCache;
+        int sz = 16;
+        var tex = new Texture2D(sz, sz);
+        var px = new Color[sz * sz];
+        Color dark = new Color(0.15f, 0.35f, 0.15f);
+        Color mid = new Color(0.2f, 0.45f, 0.2f);
+        Color light = new Color(0.25f, 0.55f, 0.25f);
+        for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+            {
+                bool edge = x < 2 || x >= sz - 2 || y < 2 || y >= sz - 2;
+                Color c = edge ? dark : (((x * 7 + y * 13) % 5 == 0) ? light : mid);
+                px[y * sz + x] = c;
+            }
+        tex.SetPixels(px); tex.Apply();
+        borderBlockCache = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 16);
+        return borderBlockCache;
+    }
+
+    // Màu cỏ theo vùng: gần nước đậm hơn, gần nhà sáng ấm hơn
+    void TintGrassByRegion(MapData data)
+    {
+        if (GrassTilemap == null) return;
+        int hcx = data.zones.home.x + data.zones.home.w / 2;
+        int hcy = data.zones.home.y + data.zones.home.h / 2;
+        for (int x = 0; x < data.width; x++)
+            for (int y = 0; y < data.height; y++)
+            {
+                var p = new Vector3Int(x, y, 0);
+                if (!GrassTilemap.HasTile(p)) continue;
+                bool nearWater = false;
+                for (int dx = -tintWaterRadius; dx <= tintWaterRadius && !nearWater; dx++)
+                    for (int dy = -tintWaterRadius; dy <= tintWaterRadius; dy++)
+                        if (waterSet.Contains(new Vector2Int(x + dx, y + dy))) { nearWater = true; break; }
+                Color c = Color.white;
+                if (nearWater) c = tintNearWater;
+                else
+                {
+                    float dHome = Mathf.Sqrt((x - hcx) * (x - hcx) + (y - hcy) * (y - hcy));
+                    if (dHome < tintHomeRadius) c = tintNearHome;
+                }
+                GrassTilemap.SetColor(p, c);
+            }
+    }
+
+    // Tạo hiệu ứng nếu chưa có trong scene (không tạo trùng khi gen lại map)
+    void SetupEffects()
+    {
+        if (enableButterflies) EnsureEffect<Butterflies>(b => { b.butterflyCount = butterflyCount; b.butterflyVariants = butterflyVariants; b.butterflyGlow = butterflyGlow; b.glowBrightness = butterflyGlowBrightness; b.glowPulseSpeed = butterflyGlowPulseSpeed; });
+        if (enableSunlight) EnsureEffect<Sunlight>(s2 => { s2.beamCount = sunlightCount; s2.beamWidth = sunlightPatchSize; s2.beamLength = sunlightBeamLength; s2.beamSprite = sunlightBeamSprite; });
+        if (enableFireflies) EnsureEffect<FarmFireflies>(f => f.fireflyCount = fireflyCount);
+        if (enableCloudShadows) EnsureEffect<CloudShadows>(c => { c.cloudCount = cloudShadowCount; c.cloudSize = cloudShadowSize; c.cloudTiles = cloudTiles; c.cloudSprite = cloudShadowSprite; c.cloudTileScale = cloudTileScale; });
+        if (enableLakeEffects)
+        {
+            var le = EnsureEffect<LakeEffects>(null);
+            if (le.waterTilemap == null) le.waterTilemap = WaterTilemap;
+            le.RefreshWater();
+        }
+    }
+
+    T EnsureEffect<T>(System.Action<T> initOnCreate) where T : Component
+    {
+        var existing = FindFirstObjectByType<T>();
+        if (existing != null) return existing;
+        var go = new GameObject(typeof(T).Name);
+        var comp = go.AddComponent<T>();
+        initOnCreate?.Invoke(comp);
+        return comp;
+    }
+
+    // ── Sprite vẽ bằng code cho trang trí (dùng khi không gán sprite) ──
+    Sprite[] flowerCache = new Sprite[3];
+    Sprite MakeFlowerSprite(int v)
+    {
+        int idx = Mathf.Clamp(v, 0, 2);
+        if (flowerCache[idx] != null) return flowerCache[idx];
+        Color[] cols = new Color[] { new Color(1f, 0.85f, 0.2f), new Color(0.95f, 0.95f, 0.95f), new Color(1f, 0.55f, 0.75f) };
+        int sz = 16;
+        var px = new Color[sz * sz];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.clear;
+        Color green = new Color(0.25f, 0.6f, 0.25f);
+        for (int y = 0; y <= 7; y++) SetPx(px, sz, 8, y, green);
+        Color petal = cols[idx];
+        SetPx(px, sz, 8, 13, petal); SetPx(px, sz, 6, 11, petal);
+        SetPx(px, sz, 10, 11, petal); SetPx(px, sz, 8, 9, petal);
+        SetPx(px, sz, 8, 11, new Color(1f, 0.6f, 0.1f));
+        var tex = new Texture2D(sz, sz);
+        tex.SetPixels(px); tex.Apply();
+        flowerCache[idx] = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 16);
+        return flowerCache[idx];
+    }
+
+    Sprite[] tallGrassCache = new Sprite[3];
+    Sprite MakeTallGrassSprite(int v)
+    {
+        int idx = Mathf.Clamp(v, 0, 2);
+        if (tallGrassCache[idx] != null) return tallGrassCache[idx];
+        int sz = 16;
+        var px = new Color[sz * sz];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.clear;
+        int[] xs = new int[] { 3, 5, 8, 11, 13 };
+        for (int b = 0; b < xs.Length; b++)
+        {
+            int h = 10 + ((b + idx) % 3) * 2;
+            Color g = new Color(0.2f + b * 0.03f, 0.6f, 0.25f);
+            for (int y = 0; y < h; y++) SetPx(px, sz, xs[b], y, g);
+        }
+        var tex = new Texture2D(sz, sz);
+        tex.SetPixels(px); tex.Apply();
+        tallGrassCache[idx] = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 16);
+        return tallGrassCache[idx];
+    }
+
+    Sprite[] reedCache = new Sprite[3];
+    Sprite MakeReedSprite(int v)
+    {
+        int idx = Mathf.Clamp(v, 0, 2);
+        if (reedCache[idx] != null) return reedCache[idx];
+        int sz = 16;
+        var px = new Color[sz * sz];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.clear;
+        Color reed = new Color(0.4f, 0.55f, 0.25f);
+        Color tip = new Color(0.45f, 0.3f, 0.15f);
+        int[] xs = new int[] { 4, 8, 12 };
+        int[] hs = new int[] { 14, 16, 13 };
+        for (int b = 0; b < xs.Length; b++)
+            for (int y = 0; y < hs[(b + idx) % 3]; y++) SetPx(px, sz, xs[b], y, reed);
+        // Bông sậy (nâu) trên ngọn cao nhất
+        SetPx(px, sz, 8, 14, tip); SetPx(px, sz, 8, 15, tip);
+        SetPx(px, sz, 7, 14, tip);
+        var tex = new Texture2D(sz, sz);
+        tex.SetPixels(px); tex.Apply();
+        reedCache[idx] = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 16);
+        return reedCache[idx];
+    }
+
+    Sprite duckweedCache;
+    Sprite MakeDuckweedSprite()
+    {
+        if (duckweedCache != null) return duckweedCache;
+        int sz = 16;
+        var px = new Color[sz * sz];
+        for (int i = 0; i < px.Length; i++) px[i] = Color.clear;
+        Color g1 = new Color(0.25f, 0.7f, 0.3f);
+        Color g2 = new Color(0.3f, 0.8f, 0.35f);
+        int[] cx = new int[] { 5, 10, 7, 11 };
+        int[] cy = new int[] { 5, 6, 10, 11 };
+        for (int y = 0; y < sz; y++)
+            for (int x = 0; x < sz; x++)
+                for (int b = 0; b < 4; b++)
+                {
+                    float d = Mathf.Sqrt((x - cx[b]) * (x - cx[b]) + (y - cy[b]) * (y - cy[b]));
+                    if (d <= 2.2f) SetPx(px, sz, x, y, b % 2 == 0 ? g1 : g2);
+                }
+        var tex = new Texture2D(sz, sz);
+        tex.SetPixels(px); tex.Apply();
+        duckweedCache = Sprite.Create(tex, new Rect(0, 0, sz, sz), new Vector2(0.5f, 0.5f), 16);
+        return duckweedCache;
     }
 
     Sprite grassCache;
@@ -476,32 +950,8 @@ public class FarmMapGenerator : MonoBehaviour
         int hcx = home.x + home.w / 2, hcy = home.y + home.h / 2;
         int dcx = dungeon.x + dungeon.w / 2, dcy = dungeon.y + dungeon.h / 2;
 
-        // Sông uốn lượn (random walk, tránh khu home/dungeon)
+        // Đã bỏ sông (không gen sông nữa) — rivers luôn rỗng, viền nước chỉ còn quanh hồ
         var rivers = new List<Pos>();
-        for (int r = 0; r < riverCount; r++)
-        {
-            bool horizontal = rand.Next(2) == 0;
-            int main = 2;
-            int perp = 10 + rand.Next(108);
-            int perpVel = 0;
-            while (main < 126)
-            {
-                for (int w = -1; w <= 1; w++)
-                {
-                    int wx = horizontal ? main : perp + w;
-                    int wy = horizontal ? perp + w : main;
-                    if (wx < 0 || wx >= 128 || wy < 0 || wy >= 128) continue;
-                    if (occupied.Contains(new Vector2Int(wx, wy))) continue; // tránh khu
-                    rivers.Add(new Pos { x = wx, y = wy });
-                    occupied.Add(new Vector2Int(wx, wy));
-                }
-                main++;
-                if (rand.NextDouble() < 0.5) perpVel += rand.Next(3) - 1;
-                perpVel = Mathf.Clamp(perpVel, -2, 2);
-                perp += perpVel;
-                perp = Mathf.Clamp(perp, 4, 123);
-            }
-        }
 
         // Đường chữ L rộng 3
 
@@ -574,11 +1024,70 @@ public class FarmMapGenerator : MonoBehaviour
                 if (isFree(x, y, 0)) { grass.Add(new GrassData { x = x, y = y, v = rand.Next(3) }); mark(x, y, 0); break; }
             }
 
+        // Hoa dại: 60% mọc gần hồ (đậm hơn ven hồ), còn lại rải khắp map
+        var flowers = new List<GrassData>();
+        int flowerVars = flowerTiles != null && flowerTiles.Length > 0 ? flowerTiles.Length : 3;
+        for (int i = 0; i < flowerCount; i++)
+            for (int a = 0; a < 20; a++)
+            {
+                int x, y;
+                if (lakes.Count > 0 && rand.NextDouble() < 0.6)
+                {
+                    var lk = lakes[rand.Next(lakes.Count)];
+                    x = lk.x + rand.Next(-3, 4);
+                    y = lk.y + rand.Next(-3, 4);
+                }
+                else { x = randPos(2); y = randPos(2); }
+                if (x < 0 || x >= 128 || y < 0 || y >= 128) continue;
+                if (isFree(x, y, 0)) { flowers.Add(new GrassData { x = x, y = y, v = rand.Next(flowerVars) }); mark(x, y, 0); break; }
+            }
+
+        // Cỏ cao: rải khắp map như cỏ thường
+        var tallGrass = new List<GrassData>();
+        int tallVars = tallGrassTiles != null && tallGrassTiles.Length > 0 ? tallGrassTiles.Length : 3;
+        for (int i = 0; i < tallGrassCount; i++)
+            for (int a = 0; a < 20; a++)
+            {
+                int x = randPos(2), y = randPos(2);
+                if (isFree(x, y, 0)) { tallGrass.Add(new GrassData { x = x, y = y, v = rand.Next(tallVars) }); mark(x, y, 0); break; }
+            }
+
+        // Lau sậy: mọc trên đất kề ô hồ
+        var reeds = new List<GrassData>();
+        int reedVars = reedTiles != null && reedTiles.Length > 0 ? reedTiles.Length : 3;
+        for (int i = 0; i < reedCount; i++)
+            for (int a = 0; a < 30; a++)
+            {
+                if (lakes.Count == 0) break;
+                var lk = lakes[rand.Next(lakes.Count)];
+                int x = lk.x + rand.Next(-1, 2);
+                int y = lk.y + rand.Next(-1, 2);
+                if (x == lk.x && y == lk.y) continue;
+                if (x < 0 || x >= 128 || y < 0 || y >= 128) continue;
+                if (isFree(x, y, 0)) { reeds.Add(new GrassData { x = x, y = y, v = rand.Next(reedVars) }); mark(x, y, 0); break; }
+            }
+
+        // Bèo: nổi trên mặt hồ (chọn ô hồ ngẫu nhiên, tránh trùng)
+        var duckweed = new List<GrassData>();
+        var duckUsed = new HashSet<Vector2Int>();
+        for (int i = 0; i < duckweedCount; i++)
+            for (int a = 0; a < 20; a++)
+            {
+                if (lakes.Count == 0) break;
+                var lk = lakes[rand.Next(lakes.Count)];
+                var p = new Vector2Int(lk.x, lk.y);
+                if (duckUsed.Contains(p)) continue;
+                duckUsed.Add(p);
+                duckweed.Add(new GrassData { x = lk.x, y = lk.y, v = rand.Next(3) });
+                break;
+            }
+
         return new MapData
         {
             seed = seed, width = 128, height = 128,
             spawn = new Pos { x = hcx, y = hcy },
             trees = trees, rocks = rocks, lakes = lakes, grass = grass,
+            flowers = flowers, tallGrass = tallGrass, reeds = reeds, duckweed = duckweed,
             dungeonPortal = new Pos { x = dcx, y = dcy },
             zones = new ZonesData { home = home, dungeon = dungeon },
             paths = paths,
@@ -803,9 +1312,12 @@ public class FarmMapGenerator : MonoBehaviour
                 Debug.LogWarning("[FarmMap] Chưa gán đủ 4 tile outer (TL/TR/BL/BR) — góc outer sẽ thiếu, kiểm tra Inspector");
 
             // Pass 1: gom tile viền + góc (góc đè lên viền khi trùng ô)
+            // Chạy cho TẤT CẢ ô nước (sông + hồ) để sông cũng có bờ/bo góc như hồ.
+            // Chỗ sông gặp hồ thành 1 khối nước nên không bị vẽ viền đè nhau.
+            // Cầu sau này vẽ trên 1 overlay riêng phía trên ô nước, không đụng lớp này.
             var edgeTiles = new Dictionary<Vector2Int, TileBase>();
             var cornerTiles = new Dictionary<Vector2Int, TileBase>();
-            foreach (var p in lakeSet)
+            foreach (var p in waterSet)
             {
                 if (!TryGetShiftedEdge(p.x, p.y, data.width, data.height, out var t, out var lp)) continue;
                 if (lp.x < 0 || lp.x >= data.width || lp.y < 0 || lp.y >= data.height) continue;
@@ -819,24 +1331,35 @@ public class FarmMapGenerator : MonoBehaviour
             foreach (var kv in edgeTiles) WaterEdgeTilemap.SetTile(new Vector3Int(kv.Key.x, kv.Key.y, 0), kv.Value);
             foreach (var kv in cornerTiles) WaterEdgeTilemap.SetTile(new Vector3Int(kv.Key.x, kv.Key.y, 0), kv.Value);
 
-            // Pass 2 fallback: ô đất kề hồ chưa có tile (thường chỉ kề chéo) -> luật đất cũ
+            // Pass 2 fallback + nâng cấp: ô đất chưa có tile -> luật đất cũ;
+            // ô đã có VIỀN từ pass 1 nhưng phía đất nói là GÓC -> đè bằng tile góc.
+            // Không đè góc pass 1 — v46 đè cả góc đã làm hỏng hồ, nên bỏ luật đó.
             var placed = new HashSet<Vector2Int>(edgeTiles.Keys);
             placed.UnionWith(cornerTiles.Keys);
-            int fallbackCount = 0;
+            int fallbackCount = 0, upgradedCount = 0;
             for (int x = 0; x < data.width; x++)
                 for (int y = 0; y < data.height; y++)
                 {
                     var pos = new Vector2Int(x, y);
                     if (waterSet.Contains(pos)) continue;
                     if (skipEdge.Contains(pos)) continue;
-                    if (placed.Contains(pos)) continue;
                     var edge = PickWaterEdgeTile(x, y, data.width, data.height);
-                    if (edge != null)
+                    if (edge == null) continue;
+                    bool isCorner = edge == waterCornerOuterTL || edge == waterCornerOuterTR || edge == waterCornerOuterBL || edge == waterCornerOuterBR
+                        || edge == waterCornerInnerTL || edge == waterCornerInnerTR || edge == waterCornerInnerBL || edge == waterCornerInnerBR;
+                    if (placed.Contains(pos))
                     {
-                        WaterEdgeTilemap.SetTile(new Vector3Int(x, y, 0), edge);
-                        placed.Add(pos);
-                        fallbackCount++;
+                        // Chỉ nâng cấp viền -> góc, không đè góc pass 1 (v46 đã hỏng hồ vì đè góc)
+                        if (isCorner && edgeTiles.ContainsKey(pos))
+                        {
+                            WaterEdgeTilemap.SetTile(new Vector3Int(x, y, 0), edge);
+                            upgradedCount++;
+                        }
+                        continue;
                     }
+                    WaterEdgeTilemap.SetTile(new Vector3Int(x, y, 0), edge);
+                    placed.Add(pos);
+                    fallbackCount++;
                 }
 
             int innerCount = 0, outerCount = 0;
@@ -845,7 +1368,7 @@ public class FarmMapGenerator : MonoBehaviour
                 if (kv.Value == waterCornerInnerTL || kv.Value == waterCornerInnerTR || kv.Value == waterCornerInnerBL || kv.Value == waterCornerInnerBR) innerCount++;
                 else outerCount++;
             }
-            Debug.Log($"[FarmMap] Viền nước v40 (luật v35 dịch ra đất): {placed.Count} ô (inner={innerCount}, outer={outerCount}, viền={edgeTiles.Count}, fallback={fallbackCount}, hồ={lakeSet.Count} ô, seed={data.seed})");
+            Debug.Log($"[FarmMap] Viền nước v82 (hồ, không sông): {placed.Count} ô (inner={innerCount}, outer={outerCount}, viền={edgeTiles.Count}, fallback={fallbackCount}, nâng cấp={upgradedCount}, hồ={lakeSet.Count} ô, sông={waterSet.Count - lakeSet.Count} ô, seed={data.seed})");
         }
         else
         {
@@ -911,7 +1434,7 @@ public class FarmMapGenerator : MonoBehaviour
         bool IsWater(int nx, int ny)
         {
             if (nx < 0 || nx >= w || ny < 0 || ny >= h) return true; // ngoài map = coi như nước (rìa map không bo góc)
-            return lakeSet.Contains(new Vector2Int(nx, ny));
+            return waterSet.Contains(new Vector2Int(nx, ny)); // sông + hồ (từ v44 sông cũng có viền)
         }
 
         bool N = IsWater(x, y + 1);
@@ -939,18 +1462,11 @@ public class FarmMapGenerator : MonoBehaviour
         if (N && W && waterCornerOuterBR != null) return waterCornerOuterBR;
         if (N && E && waterCornerOuterBL != null) return waterCornerOuterBL;
 
-        // Bước chéo: nước ở 1 phía + ĐÚNG 1 chéo cùng phía -> góc
-        // (bờ thẳng có 2 chéo thì không vào đây, để xuống viền)
-        if (S && SW && !SE && waterCornerOuterTR != null) return waterCornerOuterTR;
-        if (S && SE && !SW && waterCornerOuterTL != null) return waterCornerOuterTL;
-        if (N && NW && !NE && waterCornerOuterBR != null) return waterCornerOuterBR;
-        if (N && NE && !NW && waterCornerOuterBL != null) return waterCornerOuterBL;
-        if (W && SW && !NW && waterCornerOuterTR != null) return waterCornerOuterTR;
-        if (W && NW && !SW && waterCornerOuterBR != null) return waterCornerOuterBR;
-        if (E && SE && !NE && waterCornerOuterTL != null) return waterCornerOuterTL;
-        if (E && NE && !SE && waterCornerOuterBL != null) return waterCornerOuterBL;
-
-        // Viền (nước ở 1 phía) — tile L/R/D/U dùng ở đây, kể cả bờ thẳng có 2 chéo
+        // Viền (nước ở 1 phía) — tile L/R/D/U dùng ở đây.
+        // QUAN TRỌNG: viền PHẢI trước bước chéo. Ô bờ thẳng gần góc (1 phía nước + 1 chéo
+        // do bờ cong gần đó) trước đây rơi vào luật bước chéo và bị vẽ bằng tile góc — sai.
+        // Góc ở bậc thang đã có pass 1 (shift từ ô nước) lo, nên fallback KHÔNG cần luật
+        // bước chéo nữa: ô bờ -> viền, ô chỉ kề chéo -> góc (luật cuối bên dưới).
         if (S && waterEdgeTop != null) return waterEdgeTop;
         if (N && waterEdgeBottom != null) return waterEdgeBottom;
         if (W && waterEdgeRight != null) return waterEdgeRight;
@@ -1056,6 +1572,12 @@ public class FarmMapGenerator : MonoBehaviour
             }
             canopySr.sprite = canopySprite;
             canopySr.sortingOrder = trunkOrder + (treeCanopyOrder - treeTrunkOrder);
+            if (canopySway)
+            {
+                var sway = canopy.AddComponent<TreeSway>();
+                sway.amplitude = canopySwayAmplitude;
+                sway.speed = canopySwaySpeed;
+            }
         }
         else if (type == ResourceType.Rock)
         {
@@ -1105,6 +1627,42 @@ public class FarmMapGenerator : MonoBehaviour
         node.amount = amount;
         node.gridPos = new Vector2Int(gx, gy);
         resources[node.gridPos] = node;
+
+        // Chặt/đập được: cây -> gỗ, đá -> đá. Số đồ nhận = amount của node (cây 3-5, đá 2-4).
+        // Tường rìa (PlaceWallTile) KHÔNG gắn Harvestable nên không chặt được.
+        var harvestable = go.AddComponent<Harvestable>();
+        harvestable.Setup(
+            type == ResourceType.Tree ? "wood" : "stone",
+            type == ResourceType.Tree ? treeHitsToChop : rockHitsToMine,
+            Mathf.Max(1, amount),
+            type == ResourceType.Tree ? treeInteractRange : rockInteractRange);
+        // Animation chặt (Harvestable tạo lúc chạy nên không chỉnh trực tiếp được — FMG truyền vào đây)
+        harvestable.shakeAngle = chopShakeAngle;
+        harvestable.shakeDuration = chopShakeDuration;
+        harvestable.fallDuration = chopFallDuration;
+        harvestable.fallAngle = chopFallAngle;
+        harvestable.chipCount = chopChipCount;
+        harvestable.chipSpeed = chopChipSpeed;
+        harvestable.chipSize = chopChipSize;
+        harvestable.hitDelay = hitDelay;
+        harvestable.cameraShakeDuration = cameraShakeDuration;
+        harvestable.cameraShakeAmount = cameraShakeAmount;
+        // Lá rơi (chỉ cây mới rụng — Harvestable tự kiểm tra itemId == "wood")
+        harvestable.leafSprite = leafSprite;
+        harvestable.leavesPerHit = leavesPerHit;
+        harvestable.leavesOnFall = leavesOnFall;
+        harvestable.leafFallSpeed = leafFallSpeed;
+        harvestable.leafSway = leafSway;
+        harvestable.leafLifetime = leafLifetime;
+        harvestable.leafSize = leafSize;
+        harvestable.leafColor = leafColor;
+        harvestable.leafSpawnSpread = leafSpawnSpread;
+        harvestable.leafDrift = leafDrift;
+        // Gốc cây (chỉ cây mới để lại — Harvestable tự kiểm tra itemId == "wood")
+        harvestable.stumpSprite = stumpSprite;
+        harvestable.stumpLifetime = stumpLifetime;
+        harvestable.stumpFadeDuration = stumpFadeDuration;
+        harvestable.stumpSize = stumpSize;
     }
 
 
@@ -1141,6 +1699,8 @@ public class FarmMapGenerator : MonoBehaviour
         public Pos spawn;
         public List<TreeData> trees; public List<RockData> rocks; public List<Pos> lakes;
         public List<GrassData> grass; public Pos dungeonPortal;
+        public List<GrassData> flowers; public List<GrassData> tallGrass;
+        public List<GrassData> reeds; public List<GrassData> duckweed;
         public List<PathData> paths;
         public List<Pos> rivers;
         public ZonesData zones;

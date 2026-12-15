@@ -27,6 +27,6 @@ MonoBehaviour:
   weight: 0
   maxStack: 1
   weaponAnimatorController: {fileID: 9100000, guid: 601dd7fd04cfbfd4c8eb90cae791d56b, type: 2}
-  slashEffectPrefab: {fileID: 0}
+  slashEffectPrefab: {fileID: 6676504978785242793, guid: db193bf7561506d4d83c80fbe26bf6af, type: 3}
   weaponKind: 1
   serverItemId: 6ac8a202f2f347579792ea84
